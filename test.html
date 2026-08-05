@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پنل مدیریت - بازار اکانت‌ها</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Tahoma','Vazir',sans-serif;background:#f0f2f5;color:#333;padding:20px}
+        .container{max-width:1000px;margin:0 auto}
+        .header{background:linear-gradient(135deg,#ff6b35,#ff2e00);color:#fff;padding:25px;text-align:center;border-radius:16px;margin-bottom:25px;box-shadow:0 4px 20px rgba(255,43,0,.3)}
+        .header h1{font-size:28px}
+        .header h1 i{margin-left:10px}
+        .header p{font-size:14px;opacity:.9;margin-top:5px}
+        .logout-btn{background:rgba(255,255,255,.2);color:#fff;border:2px solid rgba(255,255,255,.3);padding:8px 20px;border-radius:10px;cursor:pointer;font-weight:700;margin-top:10px;transition:.3s}
+        .logout-btn:hover{background:rgba(255,255,255,.3)}
+        .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:25px}
+        .stat-card{background:#fff;padding:18px;border-radius:14px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.06);border-right:4px solid #ff6b35;transition:.3s}
+        .stat-card:hover{transform:translateY(-3px);box-shadow:0 4px 20px rgba(0,0,0,.1)}
+        .stat-card .number{font-size:28px;font-weight:700;color:#ff6b35}
+        .stat-card .label{font-size:13px;color:#888;margin-top:5px}
+        .stat-card.rent-stat{border-right-color:#9c27b0}
+        .stat-card.rent-stat .number{color:#9c27b0}
+        .stat-card.buy-stat{border-right-color:#0288d1}
+        .stat-card.buy-stat .number{color:#0288d1}
+        .stat-card.chat-stat{border-right-color:#ff6b35}
+        .stat-card.chat-stat .number{color:#ff6b35}
+        .section{background:#fff;border-radius:16px;padding:22px;margin-bottom:22px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+        .section h2{color:#333;font-size:18px;margin-bottom:15px;display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:2px solid #f5f5f5}
+        .section h2 i{color:#ff6b35}
+        .section h2 .badge{background:#ff6b35;color:#fff;padding:0 12px;border-radius:20px;font-size:13px;line-height:28px}
+        .section h2 .badge-rent{background:#9c27b0}
+        .section h2 .badge-buy{background:#0288d1}
+        .section h2 .badge-chat{background:#ff6b35}
+        .add-ad-card{background:linear-gradient(135deg,#f8f9fa,#fff);border-radius:16px;padding:25px;border:2px dashed #ddd;transition:.3s}
+        .add-ad-card:hover{border-color:#ff6b35;box-shadow:0 4px 20px rgba(255,107,53,.08)}
+        .add-ad-card .form-title{font-size:16px;font-weight:700;color:#333;margin-bottom:15px;display:flex;align-items:center;gap:10px}
+        .add-ad-card .form-title i{color:#ff6b35;font-size:20px}
+        .add-ad-card .form-title .sub{font-size:13px;font-weight:400;color:#999}
+        .add-form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+        .add-form .full-width{grid-column:1/-1}
+        .add-form label{font-size:13px;font-weight:600;color:#555;display:block;margin-bottom:5px}
+        .add-form label .required{color:#d32f2f}
+        .add-form label .optional{color:#999;font-weight:400;font-size:12px}
+        .add-form input,.add-form select,.add-form textarea{width:100%;padding:10px 14px;border:2px solid #e8e8e8;border-radius:10px;font-size:14px;transition:.3s;font-family:inherit;background:#fff}
+        .add-form input:focus,.add-form select:focus,.add-form textarea:focus{border-color:#ff6b35;outline:0;box-shadow:0 0 0 3px rgba(255,107,53,.1)}
+        .add-form textarea{min-height:70px;resize:vertical}
+        .add-form .checkbox-group{display:flex;align-items:center;gap:12px;background:#f8f9fa;padding:10px 16px;border-radius:10px;border:2px solid #e8e8e8;cursor:pointer;transition:.3s}
+        .add-form .checkbox-group:hover{border-color:#ff6b35}
+        .add-form .checkbox-group input[type=checkbox]{width:20px;height:20px;cursor:pointer;accent-color:#2e7d32}
+        .add-form .checkbox-group label{margin:0;cursor:pointer;color:#333;font-weight:500}
+        .add-form .checkbox-group label i{color:#2e7d32}
+        .add-form .btn-submit{grid-column:1/-1;padding:14px;font-size:16px;justify-content:center;background:linear-gradient(135deg,#ff6b35,#ff2e00);color:#fff;border:none;border-radius:10px;cursor:pointer;font-weight:700;transition:.3s}
+        .add-form .btn-submit:hover{transform:scale(1.02);box-shadow:0 4px 20px rgba(255,43,0,.3)}
+        .add-form .btn-submit i{margin-left:8px}
+        .form-row{display:flex;gap:12px;flex-wrap:wrap}
+        .form-row .btn{flex:1;justify-content:center;padding:12px}
+        .btn-reset{background:#f0f0f0;color:#666;border:none;border-radius:10px;cursor:pointer;font-weight:600;transition:.3s;padding:12px 20px}
+        .btn-reset:hover{background:#e0e0e0}
+        .admin-item{display:flex;justify-content:space-between;align-items:center;padding:12px 15px;border-bottom:1px solid #f0f0f0;flex-wrap:wrap;gap:10px;transition:.3s}
+        .admin-item:hover{background:#fafafa;border-radius:8px}
+        .admin-item:last-child{border-bottom:none}
+        .admin-item .info{flex:1;min-width:180px}
+        .admin-item .info .title{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+        .admin-item .info .sub{font-size:13px;color:#888;margin-top:3px}
+        .admin-item .info .sub .verified-badge{color:#2e7d32;font-weight:700}
+        .admin-item .info .sub .not-verified{color:#999}
+        .admin-item .actions{display:flex;gap:6px;flex-wrap:wrap}
+        .request-item{display:flex;justify-content:space-between;align-items:center;padding:12px 15px;border-bottom:1px solid #f0f0f0;flex-wrap:wrap;gap:10px;transition:.3s;border-radius:8px;margin-bottom:4px}
+        .request-item:hover{background:#fafafa}
+        .request-item.buy-request{border-right:4px solid #0288d1;background:#f8fcff}
+        .request-item.rent-request{border-right:4px solid #9c27b0;background:#faf8fc}
+        .request-item.ad-request{border-right:4px solid #e65100;background:#fff8f3}
+        .request-item:last-child{border-bottom:none}
+        .request-item .info{flex:1;min-width:200px}
+        .request-item .info .title{font-weight:700;font-size:15px}
+        .request-item .info .title .buy-title{color:#0288d1}
+        .request-item .info .title .rent-title{color:#6a1b9a}
+        .request-item .info .title .ad-title{color:#e65100}
+        .request-item .info .sub{font-size:13px;color:#555;line-height:1.8}
+        .request-item .info .sub i{margin-left:3px}
+        .request-item .info .sub .admin-msg{display:block;margin-top:4px;padding:6px 10px;border-radius:8px;font-size:13px;background:#f0f0f0;border-right:3px solid #ff6b35}
+        .request-item .info .sub .admin-msg.approved{border-right-color:#2e7d32;background:#e8f5e9}
+        .request-item .info .sub .admin-msg.rejected{border-right-color:#c62828;background:#fce4ec}
+        .request-item .info .sub .admin-msg i{color:#ff6b35}
+        .request-item .info .sub .admin-msg.approved i{color:#2e7d32}
+        .request-item .info .sub .admin-msg.rejected i{color:#c62828}
+        .request-item .status-badge{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;display:inline-block}
+        .request-item .status-badge.pending{background:#fff3e0;color:#e65100}
+        .request-item .status-badge.approved{background:#e8f5e9;color:#2e7d32}
+        .request-item .status-badge.rejected{background:#fce4ec;color:#c62828}
+        .request-item .actions{display:flex;gap:6px;flex-wrap:wrap}
+        .chat-wrapper{display:flex;gap:15px;height:450px;max-height:60vh}
+        .chat-users-list{width:35%;min-width:180px;background:#f9f9f9;border-radius:12px;overflow-y:auto;border:1px solid #eee;flex-shrink:0}
+        .chat-users-list .user-item{padding:12px 15px;border-bottom:1px solid #eee;cursor:pointer;transition:.3s;display:flex;justify-content:space-between;align-items:center}
+        .chat-users-list .user-item:hover{background:#f0f0f0}
+        .chat-users-list .user-item.active{background:#ff6b35;color:#fff}
+        .chat-users-list .user-item .user-info{display:flex;flex-direction:column}
+        .chat-users-list .user-item .user-info .user-phone{font-weight:700;font-size:14px}
+        .chat-users-list .user-item .user-info .user-topic{font-size:12px;color:#888}
+        .chat-users-list .user-item.active .user-info .user-topic{color:rgba(255,255,255,.8)}
+        .chat-users-list .user-item .user-badge{background:#e91e63;color:#fff;border-radius:50%;padding:0 8px;font-size:11px;line-height:20px;min-width:20px;text-align:center}
+        .chat-users-list .user-item.active .user-badge{background:#fff;color:#e91e63}
+        .chat-users-list .empty-users{text-align:center;padding:30px 15px;color:#999;font-size:14px}
+        .chat-conversation{flex:1;display:flex;flex-direction:column;background:#fff;border-radius:12px;border:1px solid #eee;overflow:hidden}
+        .chat-conversation .chat-header-conv{background:#ff6b35;color:#fff;padding:10px 15px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+        .chat-conversation .chat-header-conv .conv-info{display:flex;flex-direction:column}
+        .chat-conversation .chat-header-conv .conv-info .conv-phone{font-weight:700;font-size:15px}
+        .chat-conversation .chat-header-conv .conv-info .conv-topic{font-size:12px;opacity:.8}
+        .chat-conversation .chat-messages-list{flex:1;padding:15px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;background:#f9f9f9}
+        .chat-conversation .chat-messages-list .msg{max-width:85%;padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.6;word-wrap:break-word}
+        .chat-conversation .chat-messages-list .msg.user{background:#ff6b35;color:#fff;align-self:flex-end;border-bottom-left-radius:4px}
+        .chat-conversation .chat-messages-list .msg.admin{background:#fff;color:#333;align-self:flex-start;border-bottom-right-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+        .chat-conversation .chat-messages-list .msg .time{font-size:10px;opacity:.6;display:block;margin-top:4px}
+        .chat-conversation .chat-messages-list .msg.user .time{color:rgba(255,255,255,.7)}
+        .chat-conversation .chat-messages-list .empty-msg{text-align:center;color:#999;font-size:14px;padding:30px 0}
+        .chat-conversation .chat-input-conv{display:flex;gap:8px;padding:10px 15px;background:#fff;border-top:1px solid #eee;flex-shrink:0}
+        .chat-conversation .chat-input-conv input{flex:1;padding:10px 14px;border:2px solid #eee;border-radius:25px;font-size:14px;outline:0;transition:.3s}
+        .chat-conversation .chat-input-conv input:focus{border-color:#ff6b35}
+        .chat-conversation .chat-input-conv button{padding:10px 18px;background:#ff6b35;color:#fff;border:none;border-radius:25px;cursor:pointer;font-weight:700;transition:.3s}
+        .chat-conversation .chat-input-conv button:hover{background:#e55a2b}
+        .chat-conversation .no-user-selected{display:flex;justify-content:center;align-items:center;height:100%;color:#999;font-size:15px;flex-direction:column;gap:10px}
+        .chat-conversation .no-user-selected i{font-size:50px;color:#ddd}
+        .btn{padding:7px 14px;border:none;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;transition:.3s;display:inline-flex;align-items:center;gap:5px}
+        .btn-primary{background:#ff6b35;color:#fff}
+        .btn-primary:hover{background:#e55a2b;transform:scale(1.02)}
+        .btn-success{background:#2e7d32;color:#fff}
+        .btn-success:hover{background:#1b5e20}
+        .btn-danger{background:#d32f2f;color:#fff}
+        .btn-danger:hover{background:#b71c1c}
+        .btn-warning{background:#f9a825;color:#fff}
+        .btn-warning:hover{background:#f57f17}
+        .btn-secondary{background:#eee;color:#333}
+        .btn-secondary:hover{background:#ddd}
+        .btn-info{background:#0288d1;color:#fff}
+        .btn-info:hover{background:#01579b}
+        .btn-verify{background:#2e7d32;color:#fff}
+        .btn-verify:hover{background:#1b5e20}
+        .btn-unverify{background:#f9a825;color:#fff}
+        .btn-unverify:hover{background:#f57f17}
+        .btn-rent-approve{background:#6a1b9a;color:#fff}
+        .btn-rent-approve:hover{background:#4a148c}
+        .btn-rent-reject{background:#c62828;color:#fff}
+        .btn-rent-reject:hover{background:#b71c1c}
+        .btn-buy-approve{background:#0288d1;color:#fff}
+        .btn-buy-approve:hover{background:#01579b}
+        .btn-buy-reject{background:#c62828;color:#fff}
+        .btn-buy-reject:hover{background:#b71c1c}
+        .empty-msg{text-align:center;padding:30px;color:#999}
+        .empty-msg i{font-size:40px;color:#ddd;margin-bottom:10px}
+        .login-box{max-width:400px;margin:100px auto;background:#fff;padding:30px;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.1);text-align:center;border-top:5px solid #ff6b35}
+        .login-box h2{color:#ff6b35;margin-bottom:10px}
+        .login-box input{width:100%;padding:12px;border:2px solid #ddd;border-radius:10px;font-size:16px;margin:10px 0;text-align:center;direction:ltr}
+        .login-box input:focus{border-color:#ff6b35;outline:0}
+        .login-box .btn{width:100%;justify-content:center;padding:12px;font-size:16px}
+        .modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);z-index:9999;display:none;justify-content:center;align-items:center;backdrop-filter:blur(4px)}
+        .modal-overlay.active{display:flex}
+        .modal-box{background:#fff;border-radius:20px;padding:30px 25px;max-width:450px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:slideUp .3s ease;text-align:center;border-top:5px solid #ff6b35}
+        .modal-box.approve-modal{border-top-color:#2e7d32}
+        .modal-box.reject-modal{border-top-color:#c62828}
+        @keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+        .modal-box .close-modal{background:0 0;border:none;color:#999;float:left;font-size:22px;cursor:pointer;margin-top:-8px}
+        .modal-box .close-modal:hover{color:#333}
+        .modal-box .modal-icon{font-size:50px;margin:5px 0 10px}
+        .modal-box .modal-icon.approve-icon{color:#2e7d32}
+        .modal-box .modal-icon.reject-icon{color:#c62828}
+        .modal-box h3{color:#333;font-size:20px;margin-bottom:5px}
+        .modal-box .modal-sub{color:#888;font-size:13px;margin-bottom:15px}
+        .modal-box .admin-form{text-align:right}
+        .modal-box .admin-form label{font-size:13px;font-weight:700;color:#555;display:block;margin-bottom:4px}
+        .modal-box .admin-form textarea{width:100%;padding:10px 12px;border:2px solid #eee;border-radius:10px;font-size:14px;transition:.3s;font-family:inherit;min-height:80px;resize:vertical}
+        .modal-box .admin-form textarea:focus{border-color:#ff6b35;outline:0;box-shadow:0 0 0 3px rgba(255,107,53,.1)}
+        .modal-box .admin-form .btn-submit{width:100%;padding:12px;font-size:16px;justify-content:center;margin-top:12px;border:none;border-radius:10px;cursor:pointer;font-weight:700;transition:.3s;color:#fff}
+        .modal-box .admin-form .btn-submit.approve-btn{background:#2e7d32}
+        .modal-box .admin-form .btn-submit.approve-btn:hover{background:#1b5e20}
+        .modal-box .admin-form .btn-submit.reject-btn{background:#c62828}
+        .modal-box .admin-form .btn-submit.reject-btn:hover{background:#b71c1c}
+        .modal-box .contact-item{display:flex;align-items:center;justify-content:space-between;background:#f8f8f8;padding:12px 15px;border-radius:12px;margin-bottom:10px;border-right:4px solid #ff6b35;transition:.3s}
+        .modal-box .contact-item:hover{background:#f0f0f0}
+        .modal-box .contact-item .label{font-size:13px;color:#888;display:flex;align-items:center;gap:8px}
+        .modal-box .contact-item .label i{font-size:18px}
+        .modal-box .contact-item .value{font-weight:700;font-size:15px;color:#333;direction:ltr}
+        .modal-box .contact-item .value a{color:#0088cc}
+        .modal-box .contact-item .value a:hover{text-decoration:underline}
+        .modal-box .copy-btn-sm{background:#eee;border:none;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;color:#666;transition:.3s}
+        .modal-box .copy-btn-sm:hover{background:#ff6b35;color:#fff}
+        .modal-box .contact-note{font-size:12px;color:#aaa;margin-top:12px;border-top:1px solid #eee;padding-top:12px}
+        .toast{position:fixed;top:20px;right:20px;padding:14px 25px;border-radius:12px;color:#fff;font-weight:700;z-index:9999;animation:slideDown .4s ease;box-shadow:0 4px 15px rgba(0,0,0,.2)}
+        .toast.success{background:#2e7d32}
+        .toast.error{background:#d32f2f}
+        .toast.info{background:#ff6b35}
+        @keyframes slideDown{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:translateY(0)}}
+        @media (max-width:600px){.add-form{grid-template-columns:1fr}.add-form .full-width{grid-column:1}.add-form .btn-submit{grid-column:1}.admin-item,.request-item{flex-direction:column;align-items:stretch}.admin-item .actions,.request-item .actions{justify-content:center}.stats-grid{grid-template-columns:repeat(2,1fr)}.form-row{flex-direction:column}.modal-box{padding:20px}.request-item .info .sub .admin-msg{font-size:12px;padding:4px 8px}.chat-wrapper{flex-direction:column;height:auto}.chat-users-list{width:100%;max-height:200px;min-width:unset}.chat-conversation{min-height:300px}}
+    </style>
+</head>
+<body>
+
+    <!-- ===== مودال اطلاعات تماس ===== -->
+    <div class="modal-overlay" id="contactModal">
+        <div class="modal-box">
+            <button class="close-modal" onclick="closeContactModal()"><i class="fas fa-times"></i></button>
+            <div class="modal-icon" style="color:#ff6b35;"><i class="fas fa-address-card"></i></div>
+            <h3 id="modalTitle">اطلاعات تماس</h3>
+            <p class="modal-sub" id="modalSub">راه‌های ارتباط با فروشنده</p>
+            <div id="modalContacts"></div>
+            <p class="contact-note"><i class="fas fa-shield-alt" style="color:#ff6b35;"></i> قبل از پرداخت حتماً از صحت اطلاعات مطمئن شوید</p>
+        </div>
+    </div>
+
+    <!-- ===== مودال پیام مدیر ===== -->
+    <div class="modal-overlay" id="adminMessageModal">
+        <div class="modal-box" id="adminMessageBox">
+            <button class="close-modal" onclick="closeAdminMessageModal()"><i class="fas fa-times"></i></button>
+            <div class="modal-icon" id="adminMessageIcon"><i class="fas fa-check-circle"></i></div>
+            <h3 id="adminMessageTitle">تایید درخواست</h3>
+            <p class="modal-sub" id="adminMessageSub">پیام خود را برای کاربر وارد کنید</p>
+            <form class="admin-form" id="adminMessageForm" onsubmit="return false;">
+                <input type="hidden" id="adminRequestId">
+                <input type="hidden" id="adminRequestType">
+                <input type="hidden" id="adminAction">
+                <label>متن پیام *</label>
+                <textarea id="adminMessageText" placeholder="دلیل تایید یا رد درخواست را بنویسید..."></textarea>
+                <button type="button" class="btn-submit" id="adminMessageBtn" onclick="submitAdminMessage()">
+                    <i class="fas fa-paper-plane"></i> ارسال
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== صفحه لاگین ===== -->
+    <div id="loginPage" style="display: none;">
+        <div class="login-box">
+            <h2><i class="fas fa-lock" style="color:#ff6b35;"></i> پنل مدیریت</h2>
+            <p style="color:#666; font-size:14px;">برای ورود رمز مدیر را وارد کنید</p>
+            <input type="password" id="adminLoginInput" placeholder="رمز مدیر را وارد کنید...">
+            <button class="btn btn-primary" onclick="loginAdmin()">ورود</button>
+            <p style="font-size:12px; color:#999; margin-top:10px;">رمز پیش‌فرض: <strong>admin123</strong></p>
+        </div>
+    </div>
+
+    <!-- ===== پنل مدیریت ===== -->
+    <div id="adminPanel" style="display: none;">
+        <div class="container">
+            <div class="header">
+                <h1><i class="fas fa-crown"></i> پنل مدیریت</h1>
+                <p>مدیریت اکانت‌ها، درخواست‌ها و چت پشتیبانی</p>
+                <button class="logout-btn" onclick="logoutAdmin()"><i class="fas fa-sign-out-alt"></i> خروج</button>
+            </div>
+
+            <!-- آمار -->
+            <div class="stats-grid">
+                <div class="stat-card"><div class="number" id="totalAdsStat">0</div><div class="label">کل اکانت‌ها</div></div>
+                <div class="stat-card"><div class="number" id="activeAdsStat">0</div><div class="label">اکانت‌های فعال</div></div>
+                <div class="stat-card"><div class="number" id="soldAdsStat">0</div><div class="label">فروخته شده</div></div>
+                <div class="stat-card"><div class="number" id="verifiedAdsStat">0</div><div class="label">تایید شده</div></div>
+                <div class="stat-card buy-stat"><div class="number" id="buyRequestsStat">0</div><div class="label">درخواست خرید</div></div>
+                <div class="stat-card rent-stat"><div class="number" id="rentRequestsStat">0</div><div class="label">درخواست اجاره</div></div>
+                <div class="stat-card chat-stat"><div class="number" id="chatUnreadStat">0</div><div class="label">چت‌های خوانده نشده</div></div>
+                <div class="stat-card"><div class="number" id="favStat">0</div><div class="label">علاقه‌مندی</div></div>
+            </div>
+
+            <!-- ===== بخش چت پشتیبانی ===== -->
+            <div class="section">
+                <h2><i class="fas fa-comment-dots"></i> چت پشتیبانی <span class="badge badge-chat" id="chatBadge">0</span></h2>
+                <div class="chat-wrapper">
+                    <div class="chat-users-list" id="chatUsersList"></div>
+                    <div class="chat-conversation" id="chatConversation"></div>
+                </div>
+            </div>
+
+            <!-- ===== درخواست‌های خرید ===== -->
+            <div class="section">
+                <h2><i class="fas fa-shopping-cart" style="color:#0288d1;"></i> درخواست‌های خرید <span class="badge badge-buy" id="buyBadge">0</span></h2>
+                <div id="buyRequestsList"></div>
+            </div>
+
+            <!-- ===== درخواست‌های اجاره ===== -->
+            <div class="section">
+                <h2><i class="fas fa-calendar-alt" style="color:#9c27b0;"></i> درخواست‌های اجاره <span class="badge badge-rent" id="rentBadge">0</span></h2>
+                <div id="rentRequestsList"></div>
+            </div>
+
+            <!-- ===== درخواست‌های ثبت آگهی ===== -->
+            <div class="section">
+                <h2><i class="fas fa-plus-circle" style="color:#e65100;"></i> درخواست‌های ثبت آگهی <span class="badge" style="background:#e65100;" id="adBadge">0</span></h2>
+                <div id="adRequestsList"></div>
+            </div>
+
+            <!-- ===== مدیریت اکانت‌های فروشی ===== -->
+            <div class="section">
+                <h2><i class="fas fa-store" style="color:#ff6b35;"></i> اکانت‌های فروشی <span class="badge" id="saleBadge">0</span></h2>
+                <div id="saleAdsList"></div>
+            </div>
+
+            <!-- ===== مدیریت اکانت‌های اجاره‌ای ===== -->
+            <div class="section">
+                <h2><i class="fas fa-calendar-alt" style="color:#9c27b0;"></i> اکانت‌های اجاره‌ای <span class="badge badge-rent" id="rentAdsBadge">0</span></h2>
+                <div id="rentAdsList"></div>
+            </div>
+
+            <!-- ===== اضافه کردن آگهی ===== -->
+            <div class="section">
+                <h2><i class="fas fa-plus-circle" style="color:#ff6b35;"></i> ثبت آگهی جدید</h2>
+                <div class="add-ad-card">
+                    <div class="form-title">
+                        <i class="fas fa-pen-fancy"></i>
+                        اطلاعات آگهی را وارد کنید
+                        <span class="sub">— تمام فیلدهای ستاره‌دار الزامی هستند</span>
+                    </div>
+                    <form class="add-form" id="addAdForm" onsubmit="return false;">
+                        <div>
+                            <label>عنوان آگهی <span class="required">*</span></label>
+                            <input type="text" id="adTitle" placeholder="مثال: اکانت فری فایر سطح ۸۰" required>
+                        </div>
+                        <div>
+                            <label>بازی <span class="required">*</span></label>
+                            <select id="adGame" required>
+                                <option value="">انتخاب کنید...</option>
+                                <option value="callofduty">کالاف دیوتی</option>
+                                <option value="freefire">فری فایر</option>
+                                <option value="pubg">پابجی</option>
+                                <option value="valorant">والورانت</option>
+                                <option value="other">سایر</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>قیمت (تومان) <span class="required">*</span></label>
+                            <input type="number" id="adPrice" placeholder="مثال: 2500000" required>
+                        </div>
+                        <div>
+                            <label>شماره تلفن <span class="required">*</span></label>
+                            <input type="text" id="adPhone" placeholder="مثال: ۰۹۱۲۳۴۵۶۷۸۹" required>
+                        </div>
+                        <div>
+                            <label>آیدی روبیکا <span class="optional">(اختیاری)</span></label>
+                            <input type="text" id="adRubika" placeholder="مثال: user_rubika">
+                        </div>
+                        <div>
+                            <label>آیدی تلگرام <span class="optional">(اختیاری)</span></label>
+                            <input type="text" id="adTelegram" placeholder="مثال: user_telegram">
+                        </div>
+                        <div class="full-width">
+                            <label>توضیحات <span class="optional">(اختیاری)</span></label>
+                            <textarea id="adDescription" placeholder="مشخصات اکانت را وارد کنید..."></textarea>
+                        </div>
+                        <div>
+                            <label>برچسب <span class="optional">(اختیاری)</span></label>
+                            <input type="text" id="adBadge" placeholder="مثال: VIP, فوق‌العاده">
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="adVerified">
+                            <label for="adVerified"><i class="fas fa-check-circle"></i> تایید شده (ضمانت سایت)</label>
+                        </div>
+                        <div>
+                            <label>نوع آگهی</label>
+                            <select id="adTypeSelect">
+                                <option value="sale">فروش مستقیم</option>
+                                <option value="rent">اجاره‌ای</option>
+                            </select>
+                        </div>
+                        <div class="full-width form-row">
+                            <button type="button" class="btn btn-submit" onclick="addNewAd()"><i class="fas fa-plus-circle"></i> ثبت آگهی</button>
+                            <button type="reset" class="btn-reset" onclick="resetForm()"><i class="fas fa-undo"></i> پاک کردن</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ===== ریست ===== -->
+            <div class="section" style="text-align:center;">
+                <button class="btn btn-danger" onclick="resetAll()" style="padding:12px 30px;"><i class="fas fa-trash"></i> ریست کردن همه چیز</button>
+                <p style="font-size:12px; color:#999; margin-top:8px;">همه اکانت‌ها و درخواست‌ها به حالت اولیه برمی‌گردند</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== کلیدها =====
+        const ADMIN_PASSWORD = 'admin123';
+        const STORAGE_KEY = 'marketplace_ads';
+        const RENT_KEY = 'rent_ads';
+        const FAV_KEY = 'favorites';
+        const BUY_REQUESTS_KEY = 'buy_requests';
+        const RENT_REQUESTS_KEY = 'rent_requests';
+        const AD_REQUESTS_KEY = 'ad_requests';
+        const CHAT_KEY = 'chat_messages';
+        const CHAT_USER_KEY = 'chat_user';
+
+        // ===== اتصال به Supabase =====
+        const SUPABASE_URL = 'https://qmwjedpftyyugqwfhjjv.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_boer2E1n8PD2cZaKLezxCQ_G5naBFYf';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // ===== داده‌ها =====
+        const DEFAULT_ADS = [
+            { id: '1', game: 'callofduty', icon: '<i class="fas fa-crosshairs" style="color:#ff6b35;"></i>', title: 'اکانت کالاف دیوتی موبایل - لگندری', badge: 'تایید شده', verified: true, details: ['۱۵۰ اسکین افسانه‌ای', 'رنک لگندری ۱۰ بار', 'به همراه ایمیل و بازیابی'], price: '۳,۲۰۰,۰۰۰', phone: '۰۹۱۲۳۴۵۶۷۸۹', rubika: 'kalaf_legend', telegram: 'kalaf_gamer', sold: false },
+            { id: '2', game: 'freefire', icon: '<i class="fas fa-fire" style="color:#ff5722;"></i>', title: 'اکانت فری فایر - کروم ۹۰', badge: 'فوق‌العاده', verified: false, details: ['۲۵,۰۰۰ الماس', '۶۰ شخصیت آنلاک', '۳۰ اسکین اسلحه'], price: '۱,۸۵۰,۰۰۰', phone: '۰۹۳۵۶۷۸۹۰۱۲', rubika: 'ff_chrome90', telegram: 'freefire_god', sold: false },
+            { id: '3', game: 'pubg', icon: '<i class="fas fa-helmet-safety" style="color:#2e7d32;"></i>', title: 'اکانت پابجی موبایل - کانکر ۹', badge: 'VIP', verified: false, details: ['۸۰ اسکین Mythic', 'ربات‌های گلادیاتور', 'ایمیل تایید شده'], price: '۴,۵۰۰,۰۰۰', phone: '۰۹۰۱۲۳۴۵۶۷۸', rubika: 'pubg_conqueror', telegram: 'pubg_pro', sold: false },
+            { id: '4', game: 'valorant', icon: '<i class="fas fa-skull" style="color:#9c27b0;"></i>', title: 'اکانت والورانت - ارور ۱۰۰۰', badge: 'تایید شده', verified: true, details: ['۵۰ اسکین نایاب', 'رنک Radiant', 'تغییر نام رایگان'], price: '۲,۲۰۰,۰۰۰', phone: '۰۹۲۱۲۳۴۵۶۷۸', rubika: 'valorant_radiant', telegram: 'valorant_pro', sold: false }
+        ];
+
+        const DEFAULT_RENT_ADS = [
+            { id: 'r1', game: 'freefire', icon: '<i class="fas fa-fire" style="color:#ff5722;"></i>', title: 'اکانت فری فایر کروم - اجاره‌ای', badge: 'اجاره', verified: true, details: ['۲۵,۰۰۰ الماس', '۶۰ شخصیت آنلاک', 'مناسب برای رنک'], price: '۵۰۰,۰۰۰', rentDuration: '۱ هفته', phone: '۰۹۳۵۶۷۸۹۰۱۲', rubika: 'ff_rent', telegram: 'ff_rent_telegram', sold: false, isRent: true },
+            { id: 'r2', game: 'callofduty', icon: '<i class="fas fa-crosshairs" style="color:#ff6b35;"></i>', title: 'اکانت کالاف دیوتی لگندری - اجاره‌ای', badge: 'اجاره', verified: true, details: ['۱۵۰ اسکین افسانه‌ای', 'رنک لگندری', 'همراه با ایمیل'], price: '۷۵۰,۰۰۰', rentDuration: '۲ هفته', phone: '۰۹۱۲۳۴۵۶۷۸۹', rubika: 'cod_rent', telegram: 'cod_rent_telegram', sold: false, isRent: true }
+        ];
+
+        function loadData(key, defaultData) {
+            const saved = localStorage.getItem(key);
+            if (saved) {
+                try { return JSON.parse(saved); } catch (e) { return defaultData; }
+            }
+            localStorage.setItem(key, JSON.stringify(defaultData));
+            return defaultData;
+        }
+
+        function saveData(key, data) {
+            localStorage.setItem(key, JSON.stringify(data));
+        }
+
+        let adsData = loadData(STORAGE_KEY, DEFAULT_ADS.map(a => ({ ...a, sold: false })));
+        let rentData = loadData(RENT_KEY, DEFAULT_RENT_ADS.map(a => ({ ...a, sold: false })));
+        let favs = loadData(FAV_KEY, []);
+        let buyRequests = loadData(BUY_REQUESTS_KEY, []);
+        let rentRequests = loadData(RENT_REQUESTS_KEY, []);
+        let adRequests = loadData(AD_REQUESTS_KEY, []);
+        let chatMessages = loadData(CHAT_KEY, []);
+        let chatUser = loadData(CHAT_USER_KEY, null);
+        let selectedChatUser = null;
+
+        function getGameIcon(game) {
+            const icons = { 'callofduty': '<i class="fas fa-crosshairs" style="color:#ff6b35;"></i>', 'freefire': '<i class="fas fa-fire" style="color:#ff5722;"></i>', 'pubg': '<i class="fas fa-helmet-safety" style="color:#2e7d32;"></i>', 'valorant': '<i class="fas fa-skull" style="color:#9c27b0;"></i>', 'other': '<i class="fas fa-gamepad" style="color:#888;"></i>' };
+            return icons[game] || icons['other'];
+        }
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+        }
+
+        // ===== بارگذاری از دیتابیس =====
+        async function loadAdsFromSupabase() {
+            try {
+                const { data: ads, error: adsError } = await supabaseClient
+                    .from('ads')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+                if (adsError) throw adsError;
+                
+                const { data: rentAds, error: rentError } = await supabaseClient
+                    .from('rent_ads')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+                if (rentError) throw rentError;
+                
+                if (ads) adsData = ads;
+                if (rentAds) rentData = rentAds;
+                renderAdmin();
+            } catch (error) {
+                console.error('❌ خطا در بارگذاری:', error);
+                renderAdmin();
+            }
+        }
+
+        // ===== بارگذاری درخواست‌ها از Supabase =====
+        async function loadRequestsFromSupabase() {
+            try {
+                const { data: buyData, error: buyError } = await supabaseClient
+                    .from('buy_requests')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+                if (!buyError && buyData) buyRequests = buyData;
+
+                const { data: rentData, error: rentError } = await supabaseClient
+                    .from('rent_requests')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+                if (!rentError && rentData) rentRequests = rentData;
+
+                const { data: adData, error: adError } = await supabaseClient
+                    .from('ad_requests')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+                if (!adError && adData) adRequests = adData;
+
+                renderAdmin();
+            } catch (error) {
+                console.error('❌ خطا در بارگذاری درخواست‌ها:', error);
+            }
+        }
+
+        // ===== مودال اطلاعات تماس =====
+        function openContactModal(ad) {
+            document.getElementById('modalTitle').textContent = ad.title;
+            document.getElementById('modalSub').textContent = 'راه‌های ارتباط با فروشنده';
+            const container = document.getElementById('modalContacts');
+            let html = '';
+            if (ad.phone) html += `<div class="contact-item"><span class="label"><i class="fas fa-phone" style="color:#2e7d32;"></i> تلفن همراه</span><span class="value">${ad.phone} <button class="copy-btn-sm" onclick="copyText('${ad.phone}')"><i class="fas fa-copy"></i></button></span></div>`;
+            if (ad.rubika) html += `<div class="contact-item"><span class="label"><i class="fas fa-comment" style="color:#9c27b0;"></i> روبیکا</span><span class="value"><a href="https://rubika.ir/${ad.rubika}" target="_blank">@${ad.rubika}</a> <button class="copy-btn-sm" onclick="copyText('@${ad.rubika}')"><i class="fas fa-copy"></i></button></span></div>`;
+            if (ad.telegram) html += `<div class="contact-item"><span class="label"><i class="fab fa-telegram" style="color:#0088cc;"></i> تلگرام</span><span class="value"><a href="https://t.me/${ad.telegram}" target="_blank">@${ad.telegram}</a> <button class="copy-btn-sm" onclick="copyText('@${ad.telegram}')"><i class="fas fa-copy"></i></button></span></div>`;
+            if (!ad.phone && !ad.rubika && !ad.telegram) html = `<div style="padding:20px;color:#999;"><i class="fas fa-user-slash fa-2x"></i><p style="margin-top:8px;">فروشنده اطلاعات تماس خود را ثبت نکرده است</p></div>`;
+            container.innerHTML = html;
+            document.getElementById('contactModal').classList.add('active');
+        }
+
+        function closeContactModal() { document.getElementById('contactModal').classList.remove('active'); }
+
+        function copyText(text) {
+            if (navigator.clipboard) { navigator.clipboard.writeText(text).then(() => showToast('✅ کپی شد!', 'success')).catch(() => fallbackCopy(text)); } else { fallbackCopy(text); }
+        }
+
+        function fallbackCopy(text) {
+            const input = document.createElement('input');
+            input.value = text;
+            document.body.appendChild(input);
+            input.select();
+            document.execCommand('copy');
+            document.body.removeChild(input);
+            showToast('✅ کپی شد!', 'success');
+        }
+
+        document.addEventListener('click', function(e) {
+            const modal = document.getElementById('contactModal');
+            if (modal.classList.contains('active') && e.target === modal) closeContactModal();
+            const msgModal = document.getElementById('adminMessageModal');
+            if (msgModal.classList.contains('active') && e.target === msgModal) closeAdminMessageModal();
+        });
+
+        // ===== چت لیست‌بندی شده =====
+        function getChatUsers() {
+            const users = {};
+            chatMessages.forEach(msg => {
+                if (msg.userId) {
+                    if (!users[msg.userId]) {
+                        users[msg.userId] = { userId: msg.userId, phone: msg.userPhone || 'نامشخص', topic: msg.userTopic || 'بدون موضوع', lastMessage: msg.text, lastTime: msg.time, unread: 0 };
+                    }
+                    if (msg.sender === 'user' && !msg.read) {
+                        users[msg.userId].unread = (users[msg.userId].unread || 0) + 1;
+                    }
+                    users[msg.userId].lastMessage = msg.text;
+                    users[msg.userId].lastTime = msg.time;
+                }
+            });
+            return Object.values(users).sort((a, b) => {
+                const timeA = a.lastTime || '';
+                const timeB = b.lastTime || '';
+                return timeB.localeCompare(timeA);
+            });
+        }
+
+        function renderChatUsers() {
+            const container = document.getElementById('chatUsersList');
+            const users = getChatUsers();
+            const unreadCount = users.reduce((sum, u) => sum + (u.unread || 0), 0);
+            document.getElementById('chatBadge').textContent = unreadCount;
+            document.getElementById('chatUnreadStat').textContent = unreadCount;
+            if (users.length === 0) {
+                container.innerHTML = `<div class="empty-users"><i class="fas fa-comment-dots" style="font-size:30px;color:#ddd;display:block;margin-bottom:10px;"></i>هیچ کاربری در چت نیست</div>`;
+                return;
+            }
+            container.innerHTML = users.map(user => `
+                <div class="user-item ${selectedChatUser === user.userId ? 'active' : ''}" onclick="selectChatUser('${user.userId}')">
+                    <div class="user-info"><span class="user-phone">${user.phone}</span><span class="user-topic">${user.topic}</span></div>
+                    ${user.unread > 0 ? `<span class="user-badge">${user.unread}</span>` : ''}
+                </div>
+            `).join('');
+            if (selectedChatUser) { renderChatConversation(selectedChatUser); } else if (users.length > 0) { selectChatUser(users[0].userId); }
+        }
+
+        function selectChatUser(userId) { selectedChatUser = userId; renderChatUsers(); renderChatConversation(userId); }
+
+        function renderChatConversation(userId) {
+            const container = document.getElementById('chatConversation');
+            const userMsgs = chatMessages.filter(m => m.userId === userId);
+            const userInfo = getChatUsers().find(u => u.userId === userId);
+            if (!userInfo) {
+                container.innerHTML = `<div class="no-user-selected"><i class="fas fa-user-slash"></i><span>کاربری یافت نشد</span></div>`;
+                return;
+            }
+            let headerHtml = `<div class="chat-header-conv"><div class="conv-info"><span class="conv-phone">📱 ${userInfo.phone}</span><span class="conv-topic">📌 ${userInfo.topic}</span></div><span style="font-size:12px;opacity:0.8;">${userMsgs.length} پیام</span></div>`;
+            let messagesHtml = '';
+            if (userMsgs.length === 0) {
+                messagesHtml = `<div class="empty-msg"><i class="fas fa-comment-dots" style="font-size:30px;color:#ddd;display:block;margin-bottom:10px;"></i>هیچ پیامی در این مکالمه وجود ندارد</div>`;
+            } else {
+                messagesHtml = userMsgs.map(msg => {
+                    const senderClass = msg.sender === 'user' ? 'user' : 'admin';
+                    const senderLabel = msg.sender === 'user' ? 'کاربر' : 'مدیر';
+                    return `<div class="msg ${senderClass}">${msg.text}<span class="time">${senderLabel} - ${msg.time}</span></div>`;
+                }).join('');
+            }
+            let inputHtml = `<div class="chat-input-conv"><input type="text" id="chatInputConv" placeholder="پیام خود را بنویسید..." onkeydown="if(event.key==='Enter') sendAdminChatToUser('${userId}')"><button onclick="sendAdminChatToUser('${userId}')"><i class="fas fa-paper-plane"></i></button></div>`;
+            container.innerHTML = `${headerHtml}<div class="chat-messages-list" id="chatMessagesList">${messagesHtml}</div>${inputHtml}`;
+            const msgList = document.getElementById('chatMessagesList');
+            if (msgList) { msgList.scrollTop = msgList.scrollHeight; }
+            let changed = false;
+            chatMessages.forEach(m => {
+                if (m.userId === userId && m.sender === 'user' && !m.read) { m.read = true; changed = true; }
+            });
+            if (changed) { saveData(CHAT_KEY, chatMessages); renderChatUsers(); }
+            setTimeout(() => { const input = document.getElementById('chatInputConv'); if (input) input.focus(); }, 100);
+        }
+
+        function sendAdminChatToUser(userId) {
+            const input = document.getElementById('chatInputConv');
+            const text = input.value.trim();
+            if (!text) return;
+            const now = new Date();
+            const time = now.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+            const userInfo = getChatUsers().find(u => u.userId === userId);
+            chatMessages.push({ id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5), userId: userId, userPhone: userInfo ? userInfo.phone : 'نامشخص', userTopic: userInfo ? userInfo.topic : 'بدون موضوع', sender: 'admin', text: text, time: time, read: true, timestamp: now.getTime() });
+            saveData(CHAT_KEY, chatMessages);
+            input.value = '';
+            renderChatConversation(userId);
+            renderChatUsers();
+            showToast('✅ پیام ارسال شد!', 'success');
+        }
+
+        // ===== مودال پیام مدیر =====
+        function openAdminMessageModal(requestId, type, action) {
+            document.getElementById('adminRequestId').value = requestId;
+            document.getElementById('adminRequestType').value = type;
+            document.getElementById('adminAction').value = action;
+            document.getElementById('adminMessageText').value = '';
+            const box = document.getElementById('adminMessageBox');
+            const icon = document.getElementById('adminMessageIcon');
+            const title = document.getElementById('adminMessageTitle');
+            const sub = document.getElementById('adminMessageSub');
+            const btn = document.getElementById('adminMessageBtn');
+            if (action === 'approve') {
+                box.className = 'modal-box approve-modal';
+                icon.className = 'modal-icon approve-icon';
+                icon.innerHTML = '<i class="fas fa-check-circle"></i>';
+                title.textContent = '✅ تایید درخواست';
+                sub.textContent = 'پیام تایید خود را برای کاربر وارد کنید';
+                btn.className = 'btn-submit approve-btn';
+                btn.innerHTML = '<i class="fas fa-check"></i> تایید و ارسال';
+            } else {
+                box.className = 'modal-box reject-modal';
+                icon.className = 'modal-icon reject-icon';
+                icon.innerHTML = '<i class="fas fa-times-circle"></i>';
+                title.textContent = '❌ رد درخواست';
+                sub.textContent = 'دلیل رد درخواست را برای کاربر بنویسید';
+                btn.className = 'btn-submit reject-btn';
+                btn.innerHTML = '<i class="fas fa-times"></i> رد و ارسال';
+            }
+            document.getElementById('adminMessageModal').classList.add('active');
+            setTimeout(() => { document.getElementById('adminMessageText').focus(); }, 100);
+        }
+
+        function closeAdminMessageModal() { document.getElementById('adminMessageModal').classList.remove('active'); }
+
+        function submitAdminMessage() {
+            const requestId = document.getElementById('adminRequestId').value;
+            const type = document.getElementById('adminRequestType').value;
+            const action = document.getElementById('adminAction').value;
+            const message = document.getElementById('adminMessageText').value.trim();
+            if (!message) { showToast('❌ لطفاً پیام خود را وارد کنید!', 'error'); return; }
+            let requests, key;
+            if (type === 'buy') { requests = loadData(BUY_REQUESTS_KEY, []); key = BUY_REQUESTS_KEY; } else if (type === 'rent') { requests = loadData(RENT_REQUESTS_KEY, []); key = RENT_REQUESTS_KEY; } else { requests = loadData(AD_REQUESTS_KEY, []); key = AD_REQUESTS_KEY; }
+            const req = requests.find(r => r.id === requestId);
+            if (req) {
+                req.status = action;
+                req.adminMessage = message;
+                saveData(key, requests);
+                if (type === 'buy') buyRequests = requests;
+                else if (type === 'rent') rentRequests = requests;
+                else adRequests = requests;
+                renderAdmin();
+                closeAdminMessageModal();
+                showToast(action === 'approve' ? '✅ درخواست تایید شد!' : '❌ درخواست رد شد!', 'success');
+            }
+        }
+
+        // ===== توابع تایید/رد (با بارگذاری مجدد) =====
+        async function approveBuyRequest(requestId) {
+            if (!confirm('آیا از تایید این درخواست خرید مطمئن هستید؟')) return;
+            try {
+                const { error } = await supabaseClient
+                    .from('buy_requests')
+                    .update({ status: 'approved', adminMessage: '✅ درخواست خرید شما تایید شد! فروشنده با شما تماس خواهد گرفت.' })
+                    .eq('id', requestId);
+                if (error) { showToast('❌ خطا: ' + error.message, 'error'); return; }
+                showToast('✅ درخواست خرید تایید شد!', 'success');
+                await loadRequestsFromSupabase();
+                renderAdmin();
+            } catch (error) {
+                console.error('❌ خطا:', error);
+                showToast('❌ خطا: ' + error.message, 'error');
+            }
+        }
+
+        async function rejectBuyRequest(requestId) {
+            const message = prompt('دلیل رد درخواست خرید را وارد کنید:');
+            if (message === null) return;
+            try {
+                const { error } = await supabaseClient
+                    .from('buy_requests')
+                    .update({ status: 'rejected', adminMessage: '❌ ' + (message || 'درخواست شما رد شد.') })
+                    .eq('id', requestId);
+                if (error) { showToast('❌ خطا: ' + error.message, 'error'); return; }
+                showToast('❌ درخواست خرید رد شد!', 'info');
+                await loadRequestsFromSupabase();
+                renderAdmin();
+            } catch (error) {
+                console.error('❌ خطا:', error);
+                showToast('❌ خطا: ' + error.message, 'error');
+            }
+        }
+
+        async function approveRentRequest(requestId) {
+            if (!confirm('آیا از تایید این درخواست اجاره مطمئن هستید؟')) return;
+            try {
+                const { error } = await supabaseClient
+                    .from('rent_requests')
+                    .update({ status: 'approved', adminMessage: '✅ درخواست اجاره شما تایید شد!' })
+                    .eq('id', requestId);
+                if (error) { showToast('❌ خطا: ' + error.message, 'error'); return; }
+                showToast('✅ درخواست اجاره تایید شد!', 'success');
+                await loadRequestsFromSupabase();
+                renderAdmin();
+            } catch (error) {
+                console.error('❌ خطا:', error);
+                showToast('❌ خطا: ' + error.message, 'error');
+            }
+        }
+
+        async function rejectRentRequest(requestId) {
+            const message = prompt('دلیل رد درخواست اجاره را وارد کنید:');
+            if (message === null) return;
+            try {
+                const { error } = await supabaseClient
+                    .from('rent_requests')
+                    .update({ status: 'rejected', adminMessage: '❌ ' + (message || 'درخواست شما رد شد.') })
+                    .eq('id', requestId);
+                if (error) { showToast('❌ خطا: ' + error.message, 'error'); return; }
+                showToast('❌ درخواست اجاره رد شد!', 'info');
+                await loadRequestsFromSupabase();
+                renderAdmin();
+            } catch (error) {
+                console.error('❌ خطا:', error);
+                showToast('❌ خطا: ' + error.message, 'error');
+            }
+        }
+
+        async function approveAdRequest(requestId) {
+            try {
+                const { data: request, error: getError } = await supabaseClient
+                    .from('ad_requests')
+                    .select('*')
+                    .eq('id', requestId)
+                    .single();
+
+                if (getError) {
+                    showToast('❌ خطا: ' + getError.message, 'error');
+                    return;
+                }
+
+                const newAd = {
+                    id: generateId(),
+                    game: 'other',
+                    icon: '<i class="fas fa-gamepad" style="color:#888;"></i>',
+                    title: request.accountType || 'اکانت جدید',
+                    badge: 'تایید شده',
+                    verified: true,
+                    details: [request.info || 'بدون توضیحات'],
+                    price: request.price || 'تماس بگیرید',
+                    phone: request.phone || 'نامشخص',
+                    rubika: '',
+                    telegram: '',
+                    sold: false,
+                    created_at: new Date().toISOString()
+                };
+
+                const { error: insertError } = await supabaseClient
+                    .from('ads')
+                    .insert([newAd]);
+
+                if (insertError) {
+                    showToast('❌ خطا در ذخیره آگهی: ' + insertError.message, 'error');
+                    return;
+                }
+
+                const { error: updateError } = await supabaseClient
+                    .from('ad_requests')
+                    .update({ status: 'approved', adminMessage: '✅ آگهی شما تایید شد و در سایت قرار گرفت!' })
+                    .eq('id', requestId);
+
+                if (updateError) {
+                    showToast('❌ خطا: ' + updateError.message, 'error');
+                    return;
+                }
+
+                showToast('✅ آگهی تایید و به لیست اضافه شد!', 'success');
+                await loadAdsFromSupabase();
+                await loadRequestsFromSupabase();
+                renderAdmin();
+
+            } catch (error) {
+                console.error('❌ خطا:', error);
+                showToast('❌ خطا: ' + error.message, 'error');
+            }
+        }
+
+        async function rejectAdRequest(requestId) {
+            const message = prompt('دلیل رد درخواست را وارد کنید:');
+            if (message === null) return;
+            try {
+                const { error } = await supabaseClient
+                    .from('ad_requests')
+                    .update({ status: 'rejected', adminMessage: '❌ ' + (message || 'درخواست شما رد شد.') })
+                    .eq('id', requestId);
+                if (error) { showToast('❌ خطا: ' + error.message, 'error'); return; }
+                showToast('❌ درخواست رد شد!', 'info');
+                await loadRequestsFromSupabase();
+                renderAdmin();
+            } catch (error) {
+                console.error('❌ خطا:', error);
+                showToast('❌ خطا: ' + error.message, 'error');
+            }
+        }
+
+        // ===== اضافه کردن آگهی (مدیر) =====
+        async function addNewAd() {
+            console.log('🟢 دکمه ثبت آگهی کلیک شد!');
+            
+            try {
+                const titleEl = document.getElementById('adTitle');
+                const gameEl = document.getElementById('adGame');
+                const priceEl = document.getElementById('adPrice');
+                const phoneEl = document.getElementById('adPhone');
+                const rubikaEl = document.getElementById('adRubika');
+                const telegramEl = document.getElementById('adTelegram');
+                const descriptionEl = document.getElementById('adDescription');
+                const badgeEl = document.getElementById('adBadge');
+                const verifiedEl = document.getElementById('adVerified');
+                const adTypeEl = document.getElementById('adTypeSelect');
+
+                if (!titleEl || !gameEl || !priceEl || !phoneEl || !adTypeEl) {
+                    console.error('❌ المنت‌های ضروری پیدا نشدند!');
+                    showToast('❌ خطا: برخی از فیلدهای فرم وجود ندارند!', 'error');
+                    return;
+                }
+
+                const title = titleEl.value?.trim() || '';
+                const game = gameEl.value || '';
+                const price = priceEl.value?.trim() || '';
+                const phone = phoneEl.value?.trim() || '';
+                const rubika = rubikaEl ? rubikaEl.value?.trim() || '' : '';
+                const telegram = telegramEl ? telegramEl.value?.trim() || '' : '';
+                const description = descriptionEl ? descriptionEl.value?.trim() || '' : '';
+                const badge = badgeEl ? badgeEl.value?.trim() || 'جدید' : 'جدید';
+                const verified = verifiedEl ? verifiedEl.checked : false;
+                const adType = adTypeEl.value || 'sale';
+
+                console.log('📝 مقادیر فرم:', { title, game, price, phone, adType });
+
+                if (!title || !game || !price || !phone) {
+                    showToast('❌ لطفاً همه فیلدهای ضروری را پر کنید!', 'error');
+                    return;
+                }
+
+                const newAd = {
+                    id: generateId(),
+                    game: game,
+                    icon: getGameIcon(game),
+                    title: title,
+                    badge: badge,
+                    verified: verified,
+                    details: description ? [description] : ['بدون توضیحات'],
+                    price: Number(price).toLocaleString(),
+                    phone: phone,
+                    rubika: rubika || '',
+                    telegram: telegram || '',
+                    sold: false,
+                    created_at: new Date().toISOString()
+                };
+
+                if (adType === 'rent') {
+                    newAd.rentDuration = '۱ ماه (پیش‌فرض)';
+                }
+
+                const tableName = (adType === 'rent') ? 'rent_ads' : 'ads';
+
+                showToast('⏳ در حال ثبت آگهی...', 'info');
+
+                const { data, error } = await supabaseClient
+                    .from(tableName)
+                    .insert([newAd])
+                    .select();
+
+                if (error) {
+                    console.error('❌ خطا از Supabase:', error);
+                    showToast('❌ خطا: ' + error.message, 'error');
+                    return;
+                }
+
+                console.log('✅ آگهی با موفقیت ذخیره شد!', data);
+                showToast('✅ آگهی با موفقیت ثبت شد!', 'success');
+
+                resetForm();
+                await loadAdsFromSupabase();
+
+            } catch (error) {
+                console.error('❌ خطای ناگهانی:', error);
+                showToast('❌ خطا: ' + error.message, 'error');
+            }
+        }
+
+        function resetForm() {
+            console.log('🧹 پاک کردن فرم...');
+            const fields = ['adTitle', 'adGame', 'adPrice', 'adPhone', 'adRubika', 'adTelegram', 'adDescription', 'adBadge'];
+            fields.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    if (el.tagName === 'SELECT') {
+                        el.selectedIndex = 0;
+                    } else {
+                        el.value = '';
+                    }
+                }
+            });
+            const verifiedEl = document.getElementById('adVerified');
+            if (verifiedEl) verifiedEl.checked = false;
+            
+            const typeEl = document.getElementById('adTypeSelect');
+            if (typeEl) typeEl.value = 'sale';
+            
+            console.log('✅ فرم پاک شد!');
+        }
+
+        // ===== رندر پنل =====
+        function renderAdmin() {
+            const ads = adsData || loadData(STORAGE_KEY, []);
+            const rentAds = rentData || loadData(RENT_KEY, []);
+            const favs = loadData(FAV_KEY, []);
+            const buyReqs = buyRequests || [];
+            const rentReqs = rentRequests || [];
+            const adReqs = adRequests || [];
+
+            const activeSale = ads.filter(a => !a.sold);
+            const sold = ads.filter(a => a.sold);
+            const verified = ads.filter(a => a.verified && !a.sold);
+            const activeRent = rentAds.filter(a => !a.sold);
+            const pendingBuy = buyReqs.filter(r => r.status === 'pending');
+            const pendingRent = rentReqs.filter(r => r.status === 'pending');
+            const pendingAd = adReqs.filter(r => r.status === 'pending');
+
+            document.getElementById('totalAdsStat').textContent = ads.length + rentAds.length;
+            document.getElementById('activeAdsStat').textContent = activeSale.length + activeRent.length;
+            document.getElementById('soldAdsStat').textContent = sold.length;
+            document.getElementById('verifiedAdsStat').textContent = verified.length;
+            document.getElementById('buyRequestsStat').textContent = pendingBuy.length;
+            document.getElementById('rentRequestsStat').textContent = pendingRent.length;
+            document.getElementById('favStat').textContent = favs.length;
+            document.getElementById('buyBadge').textContent = pendingBuy.length;
+            document.getElementById('rentBadge').textContent = pendingRent.length;
+            document.getElementById('adBadge').textContent = pendingAd.length;
+            document.getElementById('saleBadge').textContent = activeSale.length;
+            document.getElementById('rentAdsBadge').textContent = activeRent.length;
+
+            renderChatUsers();
+
+            // ===== درخواست‌های خرید =====
+            const buyContainer = document.getElementById('buyRequestsList');
+            if (buyReqs.length === 0) {
+                buyContainer.innerHTML = `<div class="empty-msg"><i class="fas fa-shopping-cart"></i><p>هیچ درخواست خریدی وجود ندارد</p></div>`;
+            } else {
+                buyContainer.innerHTML = buyReqs.map(req => {
+                    const statusText = { 'pending': 'در انتظار بررسی', 'approved': '✅ تایید شده', 'rejected': '❌ رد شده' };
+                    const statusClass = { 'pending': 'pending', 'approved': 'approved', 'rejected': 'rejected' };
+                    let adminMsgHtml = '';
+                    if (req.adminMessage && req.adminMessage.trim() !== '') {
+                        const msgClass = req.status === 'approved' ? 'approved' : (req.status === 'rejected' ? 'rejected' : '');
+                        adminMsgHtml = `<span class="admin-msg ${msgClass}"><i class="fas fa-comment-dots"></i><strong>پیام مدیر:</strong> ${req.adminMessage}</span>`;
+                    }
+                    return `<div class="request-item buy-request">
+                        <div class="info">
+                            <div class="title"><span class="buy-title">🛒 ${req.adTitle}</span></div>
+                            <div class="sub">
+                                <i class="fas fa-user"></i> ${req.name} | 
+                                <i class="fas fa-phone"></i> ${req.phone} | 
+                                ${req.telegram !== 'ندارد' ? `<i class="fab fa-telegram"></i> ${req.telegram}` : ''} 
+                                ${req.message && req.message !== 'بدون پیام' ? `| 📝 ${req.message}` : ''}
+                                <br>
+                                <span class="status-badge ${statusClass[req.status]}">${statusText[req.status]}</span>
+                                <span style="font-size:11px;color:#999;margin-right:8px;">${req.createdAt}</span>
+                                ${adminMsgHtml}
+                            </div>
+                        </div>
+                        <div class="actions">
+                            ${req.status === 'pending' ? `
+                                <button class="btn btn-buy-approve" onclick="approveBuyRequest('${req.id}')"><i class="fas fa-check"></i> تایید</button>
+                                <button class="btn btn-buy-reject" onclick="rejectBuyRequest('${req.id}')"><i class="fas fa-times"></i> رد</button>
+                            ` : `
+                                <button class="btn btn-secondary" onclick="deleteBuyRequest('${req.id}')"><i class="fas fa-trash"></i> حذف</button>
+                            `}
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            // ===== درخواست‌های اجاره =====
+            const rentContainer = document.getElementById('rentRequestsList');
+            if (rentReqs.length === 0) {
+                rentContainer.innerHTML = `<div class="empty-msg"><i class="fas fa-calendar-alt"></i><p>هیچ درخواست اجاره‌ای وجود ندارد</p></div>`;
+            } else {
+                rentContainer.innerHTML = rentReqs.map(req => {
+                    const statusText = { 'pending': 'در انتظار بررسی', 'approved': '✅ تایید شده', 'rejected': '❌ رد شده' };
+                    const statusClass = { 'pending': 'pending', 'approved': 'approved', 'rejected': 'rejected' };
+                    let adminMsgHtml = '';
+                    if (req.adminMessage && req.adminMessage.trim() !== '') {
+                        const msgClass = req.status === 'approved' ? 'approved' : (req.status === 'rejected' ? 'rejected' : '');
+                        adminMsgHtml = `<span class="admin-msg ${msgClass}"><i class="fas fa-comment-dots"></i><strong>پیام مدیر:</strong> ${req.adminMessage}</span>`;
+                    }
+                    return `<div class="request-item rent-request">
+                        <div class="info">
+                            <div class="title"><span class="rent-title">📅 ${req.adTitle}</span></div>
+                            <div class="sub">
+                                <i class="fas fa-user"></i> ${req.name} | 
+                                <i class="fas fa-phone"></i> ${req.phone} | 
+                                <i class="fas fa-clock"></i> ${req.duration} | 
+                                ${req.telegram !== 'ندارد' ? `<i class="fab fa-telegram"></i> ${req.telegram}` : ''} 
+                                ${req.message && req.message !== 'بدون پیام' ? `| 📝 ${req.message}` : ''}
+                                <br>
+                                <span class="status-badge ${statusClass[req.status]}">${statusText[req.status]}</span>
+                                <span style="font-size:11px;color:#999;margin-right:8px;">${req.createdAt}</span>
+                                ${adminMsgHtml}
+                            </div>
+                        </div>
+                        <div class="actions">
+                            ${req.status === 'pending' ? `
+                                <button class="btn btn-rent-approve" onclick="approveRentRequest('${req.id}')"><i class="fas fa-check"></i> تایید</button>
+                                <button class="btn btn-rent-reject" onclick="rejectRentRequest('${req.id}')"><i class="fas fa-times"></i> رد</button>
+                            ` : `
+                                <button class="btn btn-secondary" onclick="deleteRentRequest('${req.id}')"><i class="fas fa-trash"></i> حذف</button>
+                            `}
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            // ===== درخواست‌های ثبت آگهی =====
+            const adContainer = document.getElementById('adRequestsList');
+            if (adReqs.length === 0) {
+                adContainer.innerHTML = `<div class="empty-msg"><i class="fas fa-plus-circle"></i><p>هیچ درخواست ثبت آگهی وجود ندارد</p></div>`;
+            } else {
+                adContainer.innerHTML = adReqs.map(req => {
+                    const statusText = { 'pending': 'در انتظار بررسی', 'approved': '✅ تایید شده', 'rejected': '❌ رد شده' };
+                    const statusClass = { 'pending': 'pending', 'approved': 'approved', 'rejected': 'rejected' };
+                    let adminMsgHtml = '';
+                    if (req.adminMessage && req.adminMessage.trim() !== '') {
+                        const msgClass = req.status === 'approved' ? 'approved' : (req.status === 'rejected' ? 'rejected' : '');
+                        adminMsgHtml = `<span class="admin-msg ${msgClass}"><i class="fas fa-comment-dots"></i><strong>پیام مدیر:</strong> ${req.adminMessage}</span>`;
+                    }
+                    return `<div class="request-item ad-request">
+                        <div class="info">
+                            <div class="title"><span class="ad-title">📝 ${req.accountType}</span></div>
+                            <div class="sub">
+                                <i class="fas fa-phone"></i> ${req.phone} | 
+                                <i class="fas fa-envelope"></i> ${req.email} | 
+                                نوع: ${req.type} | 
+                                <i class="fas fa-toman"></i> قیمت: ${req.price || 'نامشخص'} تومان | 
+                                رمز: ${req.password}
+                                ${req.info ? `| 📝 ${req.info.substring(0, 50)}${req.info.length > 50 ? '...' : ''}` : ''}
+                                <br>
+                                <span class="status-badge ${statusClass[req.status]}">${statusText[req.status]}</span>
+                                <span style="font-size:11px;color:#999;margin-right:8px;">${req.createdAt}</span>
+                                ${adminMsgHtml}
+                            </div>
+                        </div>
+                        <div class="actions">
+                            ${req.status === 'pending' ? `
+                                <button class="btn btn-success" onclick="approveAdRequest('${req.id}')"><i class="fas fa-check"></i> تایید</button>
+                                <button class="btn btn-danger" onclick="rejectAdRequest('${req.id}')"><i class="fas fa-times"></i> رد</button>
+                            ` : `
+                                <button class="btn btn-secondary" onclick="deleteAdRequest('${req.id}')"><i class="fas fa-trash"></i> حذف</button>
+                            `}
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            // ===== اکانت‌های فروشی =====
+            const saleContainer = document.getElementById('saleAdsList');
+            if (ads.length === 0) {
+                saleContainer.innerHTML = `<div class="empty-msg"><i class="fas fa-store"></i><p>هیچ اکانت فروشی وجود ندارد</p></div>`;
+            } else {
+                saleContainer.innerHTML = ads.map(ad => {
+                    const status = ad.sold ? '<span style="color:#888;font-weight:bold;">✓ فروخته شده</span>' : '<span style="color:#2e7d32;font-weight:bold;">● فعال</span>';
+                    const verifiedStatus = ad.verified ? '<span class="verified-badge"><i class="fas fa-check-circle"></i> تایید شده</span>' : '<span class="not-verified">تایید نشده</span>';
+                    let contactCount = 0;
+                    if (ad.phone) contactCount++;
+                    if (ad.rubika) contactCount++;
+                    if (ad.telegram) contactCount++;
+                    const contactInfo = contactCount > 0 ? `${contactCount} راه ارتباطی` : 'بدون اطلاعات تماس';
+                    const priceDisplay = ad.price ? ad.price : '۰';
+                    return `<div class="admin-item"><div class="info"><div class="title">${ad.icon} ${ad.title}</div><div class="sub">${priceDisplay} تومان | ${status} | ${verifiedStatus} | ${contactInfo}</div></div><div class="actions"><button class="btn btn-info" onclick="openContactModal(adsData.find(a => a.id === '${ad.id}'))"><i class="fas fa-phone"></i></button>${!ad.sold ? `${ad.verified ? `<button class="btn btn-unverify" onclick="toggleVerify('${ad.id}')"><i class="fas fa-times-circle"></i> لغو تایید</button>` : `<button class="btn btn-verify" onclick="toggleVerify('${ad.id}')"><i class="fas fa-check-circle"></i> تایید</button>`}<button class="btn btn-success" onclick="markSold('${ad.id}')"><i class="fas fa-check"></i> فروخته شد</button>` : `<button class="btn btn-warning" onclick="markUnsold('${ad.id}')"><i class="fas fa-undo"></i> بازگرداندن</button>`}<button class="btn btn-danger" onclick="deleteAd('${ad.id}')"><i class="fas fa-trash"></i></button></div></div>`;
+                }).join('');
+            }
+
+            // ===== اکانت‌های اجاره‌ای =====
+            const rentAdsContainer = document.getElementById('rentAdsList');
+            if (rentAds.length === 0) {
+                rentAdsContainer.innerHTML = `<div class="empty-msg"><i class="fas fa-calendar-alt"></i><p>هیچ اکانت اجاره‌ای وجود ندارد</p></div>`;
+            } else {
+                rentAdsContainer.innerHTML = rentAds.map(ad => {
+                    const status = ad.sold ? '<span style="color:#888;font-weight:bold;">✓ اجاره داده شده</span>' : '<span style="color:#9c27b0;font-weight:bold;">● قابل اجاره</span>';
+                    const verifiedStatus = ad.verified ? '<span class="verified-badge"><i class="fas fa-check-circle"></i> تایید شده</span>' : '<span class="not-verified">تایید نشده</span>';
+                    let contactCount = 0;
+                    if (ad.phone) contactCount++;
+                    if (ad.rubika) contactCount++;
+                    if (ad.telegram) contactCount++;
+                    const contactInfo = contactCount > 0 ? `${contactCount} راه ارتباطی` : 'بدون اطلاعات تماس';
+                    const priceDisplay = ad.price ? ad.price : '۰';
+                    return `<div class="admin-item"><div class="info"><div class="title">${ad.icon} ${ad.title}</div><div class="sub">${priceDisplay} تومان | ${status} | ${verifiedStatus} | مدت: ${ad.rentDuration || 'نامشخص'} | ${contactInfo}</div></div><div class="actions"><button class="btn btn-info" onclick="openContactModal(rentData.find(a => a.id === '${ad.id}'))"><i class="fas fa-phone"></i></button>${!ad.sold ? `${ad.verified ? `<button class="btn btn-unverify" onclick="toggleRentVerify('${ad.id}')"><i class="fas fa-times-circle"></i> لغو تایید</button>` : `<button class="btn btn-verify" onclick="toggleRentVerify('${ad.id}')"><i class="fas fa-check-circle"></i> تایید</button>`}<button class="btn btn-success" onclick="markRentSold('${ad.id}')"><i class="fas fa-check"></i> اجاره داده شد</button>` : `<button class="btn btn-warning" onclick="markRentUnsold('${ad.id}')"><i class="fas fa-undo"></i> بازگرداندن</button>`}<button class="btn btn-danger" onclick="deleteRentAd('${ad.id}')"><i class="fas fa-trash"></i></button></div></div>`;
+                }).join('');
+            }
+        }
+
+        // ===== مدیریت =====
+        function deleteBuyRequest(id) {
+            if (!confirm('آیا مطمئن هستید؟')) return;
+            let reqs = loadData(BUY_REQUESTS_KEY, []);
+            reqs = reqs.filter(r => r.id !== id);
+            saveData(BUY_REQUESTS_KEY, reqs);
+            buyRequests = reqs;
+            renderAdmin();
+            showToast('🗑️ درخواست حذف شد!', 'info');
+        }
+
+        function deleteRentRequest(id) {
+            if (!confirm('آیا مطمئن هستید؟')) return;
+            let reqs = loadData(RENT_REQUESTS_KEY, []);
+            reqs = reqs.filter(r => r.id !== id);
+            saveData(RENT_REQUESTS_KEY, reqs);
+            rentRequests = reqs;
+            renderAdmin();
+            showToast('🗑️ درخواست حذف شد!', 'info');
+        }
+
+        function deleteAdRequest(id) {
+            if (!confirm('آیا مطمئن هستید؟')) return;
+            let reqs = loadData(AD_REQUESTS_KEY, []);
+            reqs = reqs.filter(r => r.id !== id);
+            saveData(AD_REQUESTS_KEY, reqs);
+            adRequests = reqs;
+            renderAdmin();
+            showToast('🗑️ درخواست حذف شد!', 'info');
+        }
+
+        async function toggleVerify(id) {
+            const ads = loadData(STORAGE_KEY, []);
+            const ad = ads.find(a => a.id === id);
+            if (ad && !ad.sold) {
+                ad.verified = !ad.verified;
+                saveData(STORAGE_KEY, ads);
+                adsData = ads;
+                const { error } = await supabaseClient.from('ads').update({ verified: ad.verified }).eq('id', id);
+                if (error) { showToast('❌ خطا: ' + error.message, 'error'); return; }
+                renderAdmin();
+                showToast(ad.verified ? '✅ اکانت تایید شد!' : '❌ تایید لغو شد!', 'success');
+                await loadAdsFromSupabase();
+            } else if (ad && ad.sold) {
+                showToast('❌ اکانت فروخته شده را نمی‌توان تایید کرد!', 'error');
+            }
+        }
+
+        async function markSold(id) {
+            if (!confirm('آیا مطمئن هستید؟')) return;
+            const ads = loadData(STORAGE_KEY, []);
+            const ad = ads.find(a => a.id === id);
+            if (ad) {
+                ad.sold = true;
+                saveData(STORAGE_KEY, ads);
+                adsData = ads;
+                const { error } = await supabaseClient.from('ads').update({ sold: true }).eq('id', id);
+                if (error) { showToast('❌ خطا: ' + error.message, 'error'); return; }
+                renderAdmin();
+                showToast('✅ اکانت فروخته شد!', 'success');
+                await loadAdsFromSupabase();
+            }
+        }
+
+        async function markUnsold(id) {
+            if (!confirm('آیا مطمئن هستید؟')) return;
+            const ads = loadData(STORAGE_KEY, []);
+            const ad = ads.find(a => a.id === id);
+            if (ad) {
+                ad.sold = false;
+                saveData(STORAGE_KEY, ads);
+                adsData = ads;
+                const { error } = await supabaseClient.from('ads').update({ sold: false }).eq('id', id);
+                if (error) { showToast('❌ خطا: ' + error.message, 'error'); return; }
+                renderAdmin();
+                showToast('✅ اکانت بازگشت!', 'success');
+                await loadAdsFromSupabase();
+            }
+        }
+
+        async function deleteAd(id) {
+            if (!confirm('آیا مطمئن هستید؟')) return;
+            const { error } = await supabaseClient.from('ads').delete().eq('id', id);
+            if (error) { showToast('❌ خطا: ' + error.message, 'error'); return; }
+            let ads = loadData(STORAGE_KEY, []);
+            ads = ads.filter(a => a.id !== id);
+            saveData(STORAGE_KEY, ads);
+            adsData = ads;
+            renderAdmin();
+            showToast('🗑️ اکانت حذف شد!', 'info');
+            await loadAdsFromSupabase();
+        }
+
+        async function toggleRentVerify(id) {
+            const ads = loadData(RENT_KEY, []);
+            const ad = ads.find(a => a.id === id);
+            if (ad && !ad.sold) {
+                ad.verified = !ad.verified;
+                saveData(RENT_KEY, ads);
+                rentData = ads;
+                const { error } = await supabaseClient.from('rent_ads').update({ verified: ad.verified }).eq('id', id);
+                if (error) { showToast('❌ خطا: ' + error.message, 'error'); return; }
+                renderAdmin();
+                showToast(ad.verified ? '✅ اکانت اجاره‌ای تایید شد!' : '❌ تایید لغو شد!', 'success');
+                await loadAdsFromSupabase();
+            } else if (ad && ad.sold) {
+                showToast('❌ اکانت اجاره داده شده را نمی‌توان تایید کرد!', 'error');
+            }
+        }
+
+        async function markRentSold(id) {
+            if (!confirm('آیا مطمئن هستید؟')) return;
+            const ads = loadData(RENT_KEY, []);
+            const ad = ads.find(a => a.id === id);
+            if (ad) {
+                ad.sold = true;
+                saveData(RENT_KEY, ads);
+                rentData = ads;
+                const { error } = await supabaseClient.from('rent_ads').update({ sold: true }).eq('id', id);
+                if (error) { showToast('❌ خطا: ' + error.message, 'error'); return; }
+                renderAdmin();
+                showToast('✅ اکانت اجاره داده شد!', 'success');
+                await loadAdsFromSupabase();
+            }
+        }
+
+        async function markRentUnsold(id) {
+            if (!confirm('آیا مطمئن هستید؟')) return;
+            const ads = loadData(RENT_KEY, []);
+            const ad = ads.find(a => a.id === id);
+            if (ad) {
+                ad.sold = false;
+                saveData(RENT_KEY, ads);
+                rentData = ads;
+                const { error } = await supabaseClient.from('rent_ads').update({ sold: false }).eq('id', id);
+                if (error) { showToast('❌ خطا: ' + error.message, 'error'); return; }
+                renderAdmin();
+                showToast('✅ اکانت اجاره‌ای بازگشت!', 'success');
+                await loadAdsFromSupabase();
+            }
+        }
+
+        async function deleteRentAd(id) {
+            if (!confirm('آیا مطمئن هستید؟')) return;
+            const { error } = await supabaseClient.from('rent_ads').delete().eq('id', id);
+            if (error) { showToast('❌ خطا: ' + error.message, 'error'); return; }
+            let ads = loadData(RENT_KEY, []);
+            ads = ads.filter(a => a.id !== id);
+            saveData(RENT_KEY, ads);
+            rentData = ads;
+            renderAdmin();
+            showToast('🗑️ اکانت اجاره‌ای حذف شد!', 'info');
+            await loadAdsFromSupabase();
+        }
+
+        function resetAll() {
+            if (!confirm('⚠️ آیا مطمئن هستید؟ همه تغییرات حذف می‌شوند!')) return;
+            const initial = DEFAULT_ADS.map(a => ({ ...a, sold: false }));
+            saveData(STORAGE_KEY, initial);
+            saveData(RENT_KEY, DEFAULT_RENT_ADS.map(a => ({ ...a, sold: false })));
+            localStorage.removeItem(FAV_KEY);
+            localStorage.removeItem(BUY_REQUESTS_KEY);
+            localStorage.removeItem(RENT_REQUESTS_KEY);
+            localStorage.removeItem(AD_REQUESTS_KEY);
+            localStorage.removeItem(CHAT_KEY);
+            localStorage.removeItem(CHAT_USER_KEY);
+            adsData = initial;
+            rentData = DEFAULT_RENT_ADS.map(a => ({ ...a, sold: false }));
+            buyRequests = [];
+            rentRequests = [];
+            adRequests = [];
+            chatMessages = [];
+            selectedChatUser = null;
+            renderAdmin();
+            showToast('🔄 همه چیز به حالت اولیه بازگشت!', 'info');
+            loadAdsFromSupabase();
+            loadRequestsFromSupabase();
+        }
+
+        function loginAdmin() {
+            const input = document.getElementById('adminLoginInput').value.trim();
+            if (input === ADMIN_PASSWORD) {
+                document.getElementById('loginPage').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                renderAdmin();
+                loadAdsFromSupabase();
+                loadRequestsFromSupabase();
+            } else {
+                showToast('❌ رمز اشتباه است!', 'error');
+                document.getElementById('adminLoginInput').value = '';
+                document.getElementById('adminLoginInput').focus();
+            }
+        }
+
+        function logoutAdmin() {
+            document.getElementById('adminPanel').style.display = 'none';
+            document.getElementById('loginPage').style.display = 'block';
+            document.getElementById('adminLoginInput').value = '';
+        }
+
+        document.getElementById('adminLoginInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') loginAdmin();
+        });
+
+        function showToast(message, type = 'success') {
+            const old = document.querySelector('.toast');
+            if (old) old.remove();
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = '0.4s'; setTimeout(() => toast.remove(), 500); }, 3000);
+        }
+
+        document.getElementById('loginPage').style.display = 'block';
+    </script>
+
+</body>
+</html>
